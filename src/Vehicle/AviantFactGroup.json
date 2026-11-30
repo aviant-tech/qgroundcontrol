@@ -25,9 +25,7 @@
 {
     "name":             "atsStatus",
     "shortDesc":        "ATS",
-    "type":             "uint32",
-    "enumStrings":      "DEACT,OK,WARN,FAIL",
-    "enumValues":       "0,1,2,3"
+    "type":             "string"
 },
 {
     "name":             "fwIcing",
