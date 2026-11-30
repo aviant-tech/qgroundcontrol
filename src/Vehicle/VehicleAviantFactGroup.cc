@@ -215,9 +215,14 @@ void VehicleAviantFactGroup::handleAtsStatusMsg(Vehicle* vehicle, mavlink_messag
     const double alpha = dt_s / (dt_s + ATS_FLAGGED_FILTER_TIME_S);
     _atsFlaggedShare += alpha * ((ats_status_ok ? 0.0 : 1.0) - _atsFlaggedShare);
 
-    // Red latches while armed so a short fault in flight is not missed; it clears on disarm
+    // Red latches while armed so a short fault in flight is not missed; it clears on disarm.
+    // It does not latch if the attitude failures are the only flags set,
+    // since they can go high intermittently without anything actually being broken
+    constexpr uint32_t NON_LATCHING_FLAGS =
+        AVIANT_ATS_STATUS_FLAG_ACCEL_NORM_FAIL | AVIANT_ATS_STATUS_FLAG_ROLL_FAIL | AVIANT_ATS_STATUS_FLAG_PITCH_FAIL;
     const bool armed = vehicle && vehicle->armed();
-    _atsRedLatched = armed && (_atsRedLatched || _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE);
+    const bool latching_flag_set = ats_status_flags & ~NON_LATCHING_FLAGS;
+    _atsRedLatched = armed && (_atsRedLatched || (latching_flag_set && _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE));
 
     // The state prefix makes the value change with the colour, as the indicator only redraws its colour on a value change
     if (_atsRedLatched || _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE) {
