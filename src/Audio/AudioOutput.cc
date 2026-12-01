@@ -15,6 +15,8 @@
 #include "QGCApplication.h"
 #include "QGC.h"
 #include "SettingsManager.h"
+#include "MultiVehicleManager.h"
+#include "Vehicle.h"
 
 AudioOutput::AudioOutput(QGCApplication* app, QGCToolbox* toolbox)
     : QGCTool   (app, toolbox)
@@ -45,6 +47,7 @@ void AudioOutput::say(const QString& inText)
 
     bool muted = qgcApp()->toolbox()->settingsManager()->appSettings()->audioMuted()->rawValue().toBool();
     muted |= qgcApp()->runningUnitTests();
+    muted |= !_anyVehicleArmed();
     if (!muted && !qgcApp()->runningUnitTests()) {
         QString text = fixTextMessageForAudio(inText);
         if(_tts->state() == QTextToSpeech::Speaking) {
@@ -59,6 +62,17 @@ void AudioOutput::say(const QString& inText)
             _tts->say(text);
         }
     }
+}
+
+bool AudioOutput::_anyVehicleArmed()
+{
+    QmlObjectListModel* vehicles = qgcApp()->toolbox()->multiVehicleManager()->vehicles();
+    for (int i = 0; i < vehicles->count(); i++) {
+        if (vehicles->value<Vehicle*>(i)->armed()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void AudioOutput::_stateChanged(QTextToSpeech::State state)

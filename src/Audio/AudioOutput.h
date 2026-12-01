@@ -37,6 +37,8 @@ private slots:
     void            _stateChanged           (QTextToSpeech::State state);
 
 protected:
+    static bool     _anyVehicleArmed        ();
+
     QTextToSpeech*  _tts;
     QStringList     _texts;
 };
