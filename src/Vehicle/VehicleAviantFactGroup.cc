@@ -15,7 +15,7 @@ VehicleAviantFactGroup::VehicleAviantFactGroup(QObject* parent)
     _navigationAccuracyFact   (0, navigationAccuracyFactName,   FactMetaData::valueTypeUint8),
     _navigationRedundancyFact (0, navigationRedundancyFactName, FactMetaData::valueTypeUint8),
     _navigationStatusFact     (0, navigationStatusFactName,     FactMetaData::valueTypeString),
-    _atsStatusFact            (0, atsStatusFactName,            FactMetaData::valueTypeUint32),
+    _atsStatusFact            (0, atsStatusFactName,            FactMetaData::valueTypeString),
     _fwIcingFact              (0, fwIcingFactName,              FactMetaData::valueTypeUint8),
     _tempPiInternalFact       (0, tempPiInternalFactName,       FactMetaData::valueTypeInt8),
     _tempAvionicsAmbientFact  (0, tempAvionicsAmbientFactName,  FactMetaData::valueTypeInt8),
@@ -187,17 +187,11 @@ void VehicleAviantFactGroup::handleAtsStatusMsg(Vehicle* vehicle, mavlink_messag
     mavlink_aviant_ats_status_t atsStatus;
     mavlink_msg_aviant_ats_status_decode(&message, &atsStatus);
 
-    // These should match atsStatus in AviantFactGroup.json
-    constexpr uint32_t VALUE_DEACT = 0;
-    constexpr uint32_t VALUE_OK = 1;
-    constexpr uint32_t VALUE_WARN = 2;
-    constexpr uint32_t VALUE_FAIL = 3;
-
     if (!atsStatus.ats_enabled) {
         _atsFlaggedShare = 0.0;
         _atsRedLatched = false;
         _atsStatusFact.setOverrideColor(COLOR_UNKNOWN);
-        _atsStatusFact.setRawValue(VALUE_DEACT);
+        _atsStatusFact.setRawValue(QStringLiteral("DEACT"));
         return;
     }
 
@@ -221,19 +215,25 @@ void VehicleAviantFactGroup::handleAtsStatusMsg(Vehicle* vehicle, mavlink_messag
     const double alpha = dt_s / (dt_s + ATS_FLAGGED_FILTER_TIME_S);
     _atsFlaggedShare += alpha * ((ats_status_ok ? 0.0 : 1.0) - _atsFlaggedShare);
 
-    // Red latches while armed so a short fault in flight is not missed; it clears on disarm
+    // Red latches while armed so a short fault in flight is not missed; it clears on disarm.
+    // It does not latch if the attitude failures are the only flags set,
+    // since they can go high intermittently without anything actually being broken
+    constexpr uint32_t NON_LATCHING_FLAGS =
+        AVIANT_ATS_STATUS_FLAG_ACCEL_NORM_FAIL | AVIANT_ATS_STATUS_FLAG_ROLL_FAIL | AVIANT_ATS_STATUS_FLAG_PITCH_FAIL;
     const bool armed = vehicle && vehicle->armed();
-    _atsRedLatched = armed && (_atsRedLatched || _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE);
+    const bool latching_flag_set = ats_status_flags & ~NON_LATCHING_FLAGS;
+    _atsRedLatched = armed && (_atsRedLatched || (latching_flag_set && _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE));
 
+    // The state prefix makes the value change with the colour, as the indicator only redraws its colour on a value change
     if (_atsRedLatched || _atsFlaggedShare > ATS_FLAGGED_FAIL_SHARE) {
         _atsStatusFact.setOverrideColor(COLOR_CRITICAL);
-        _atsStatusFact.setRawValue(VALUE_FAIL);
+        _atsStatusFact.setRawValue(QStringLiteral("F %1").arg(ats_status_flags));
     } else if (_atsFlaggedShare > ATS_FLAGGED_WARN_SHARE) {
         _atsStatusFact.setOverrideColor(COLOR_WARNING);
-        _atsStatusFact.setRawValue(VALUE_WARN);
+        _atsStatusFact.setRawValue(QStringLiteral("W %1").arg(ats_status_flags));
     } else {
         _atsStatusFact.setOverrideColor(COLOR_NOMINAL);
-        _atsStatusFact.setRawValue(VALUE_OK);
+        _atsStatusFact.setRawValue(QStringLiteral("OK"));
     }
 }
 
