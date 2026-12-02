@@ -300,9 +300,9 @@ int FirmwarePlugin::remapParamNameHigestMinorVersionNumber(int) const
     return 0;
 }
 
-QString FirmwarePlugin::vehicleImageOpaque(const Vehicle*) const
+QString FirmwarePlugin::vehicleImageOpaque(const Vehicle* vehicle) const
 {
-    return QStringLiteral("/qmlimages/vehicleArrowOpaque.svg");
+    return vehicle->armed() ? QStringLiteral("/qmlimages/vehicleArrowOpaqueArmed.svg") : QStringLiteral("/qmlimages/vehicleArrowOpaqueDisarmed.svg");
 }
 
 QString FirmwarePlugin::vehicleImageOutline(const Vehicle*) const
