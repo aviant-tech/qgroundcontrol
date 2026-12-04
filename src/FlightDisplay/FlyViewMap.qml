@@ -536,11 +536,13 @@ FlightMap {
             anchorPoint.x:  sourceItem.anchorPointX
             anchorPoint.y:  sourceItem.anchorPointY
             coordinate:     object.coordinate
-            z:              QGroundControl.zOrderMapItems
+            z:              QGroundControl.zOrderWaypointLines - 1
 
             sourceItem: MissionItemIndexLabel {
-                id:         itemIndexLabel
-                label:      qsTr("R", "rally point map item label")
+                id:             itemIndexLabel
+                label:          qsTr("R", "rally point map item label")
+                hoverHighlight: true
+                color:          "grey"
             }
         }
     }

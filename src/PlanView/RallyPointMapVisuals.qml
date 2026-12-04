@@ -66,7 +66,7 @@ Item {
             id:             itemIndicator
             anchorPoint.x:  sourceItem.anchorPointX
             anchorPoint.y:  sourceItem.anchorPointY
-            z:              QGroundControl.zOrderMapItems
+            z:              itemIndexLabel.checked ? QGroundControl.zOrderMapItems : QGroundControl.zOrderWaypointLines - 1
             opacity:        _root.opacity
 
             property var rallyPointObject
@@ -76,6 +76,8 @@ Item {
                 label:              qsTr("R", "rally point map item label")
                 checked:            _editingLayer == _layerRallyPoints ? rallyPointObject === myRallyPointController.currentRallyPoint : false
                 highlightSelected:  true
+                hoverHighlight:     true
+                color:              checked ? "green" : "grey"
                 onClicked:          if (rallyPointObject) { myRallyPointController.currentRallyPoint = rallyPointObject }
             }
         }
