@@ -130,12 +130,6 @@ Rectangle {
             Layout.preferredWidth: parent.parent._child_width
             text:                  "RELEASE"
             font.bold:             true
-            background:            Rectangle {
-                color:             "red"
-                radius:            10
-                border.color:      "white"
-                border.width:      1
-            }
             hoverEnabled:          false
             checkable:             true
             Image {

@@ -288,7 +288,7 @@ FlightMap {
     MapPolyline {
         id:         trajectoryPolyline
         line.width: 3
-        line.color: "red"
+        line.color: "#2E7FE0"
         z:          QGroundControl.zOrderTrajectoryLines
         visible:    !pipMode
 
