@@ -25,6 +25,13 @@ import QGroundControl.Vehicle       1.0
 
 FlightMap {
     id:                         _root
+
+    enum TrafficLevel {
+        Hidden,
+        Yellow,
+        Red
+    }
+
     allowGCSLocationCenter:     true
     allowVehicleLocationCenter: !_keepVehicleCentered
     planView:                   false
@@ -337,12 +344,27 @@ FlightMap {
             property bool _isOwnDrone:  object && _ownDroneCallsignRegex ? _ownDroneCallsignRegex.test(object.callsign.trim()) : false
             property real _horizontal:  _isOwnDrone ? _ownDroneHorizontalConflictDistance : _horizontalConflictDistance
             property real _vertical:    _isOwnDrone ? _ownDroneVerticalConflictDistance : _verticalConflictDistance
+            property int  _level:       !visible ? FlyViewMap.TrafficLevel.Hidden
+                                        : get_proximity(object, _activeVehicle, _horizontal, _vertical) ? FlyViewMap.TrafficLevel.Red
+                                        : FlyViewMap.TrafficLevel.Yellow
+            property int  _spokenLevel: FlyViewMap.TrafficLevel.Hidden
 
             visible:    _showTrafficIndicators && object ? !object.hidden && get_proximity(object, _activeVehicle, _horizontal*2, _vertical*2) : false
-            line.width: get_proximity(object, _activeVehicle, _horizontal, _vertical) ? 4 : 2
-            line.color: get_proximity(object, _activeVehicle, _horizontal, _vertical) ? "red" : "yellow"
+            line.width: _level === FlyViewMap.TrafficLevel.Red ? 4 : 2
+            line.color: _level === FlyViewMap.TrafficLevel.Red ? "red" : "yellow"
             z:          QGroundControl.zOrderVehicles+1
             path:       visible ? [ object.coordinate, _activeVehicle.coordinate ] : []
+
+            on_LevelChanged:        _announce()
+            Component.onCompleted:  _announce()
+
+            // Speak when the warning level increases
+            function _announce() {
+                if (_level > _spokenLevel) {
+                    QGroundControl.say(_level === FlyViewMap.TrafficLevel.Red ? qsTr("Traffic close") : qsTr("Traffic"))
+                }
+                _spokenLevel = _level
+            }
 
             function get_proximity(adsbVehicle, mainVehicle, horizontal_radius, vertical_radius) {
                 if (!adsbVehicle || !adsbVehicle.coordinate.isValid || !mainVehicle || !mainVehicle.coordinate.isValid) {
