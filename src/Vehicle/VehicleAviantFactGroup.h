@@ -77,6 +77,7 @@ public:
 private:
     void handleNavMsg(Vehicle* vehicle, mavlink_message_t& message);
     void handleAtsStatusMsg(Vehicle* vehicle, mavlink_message_t& message);
+    void handleAttitudeMsg(Vehicle* vehicle, mavlink_message_t& message);
     void handleMotorsMsg(Vehicle* vehicle, mavlink_message_t& message);
     void handleFwIcingMsg(Vehicle* vehicle, mavlink_message_t& message);
     void handleTempLoggerMsg(Vehicle* vehicle, mavlink_message_t& message);
@@ -168,6 +169,12 @@ private:
     double _atsFlaggedShare = 0.0;
     bool _atsRedLatched = false;
     uint32_t _atsLastTimeBootMs = 0;
+    bool _atsLastFcArmed = false;
+    // Ignore FC_TIMEOUT while disarmed until the FC has been up this long after boot
+    static constexpr uint32_t FC_BOOT_GRACE_MS = 5000;
+    static constexpr uint32_t FC_REBOOT_MIN_JUMP_MS = 5000;
+    static constexpr uint32_t FC_TIME_BOOT_UNKNOWN = UINT32_MAX; // No ATTITUDE from the FC yet
+    uint32_t _fcTimeBootMs = FC_TIME_BOOT_UNKNOWN;
 
     static constexpr int NUM_ROTORS_MAX = 12;
     uint32_t _topMotorsMask = 0;

@@ -80,6 +80,8 @@ void VehicleAviantFactGroup::handleMessage(Vehicle* vehicle, mavlink_message_t& 
             return handleNavMsg(vehicle, message);
         case MAVLINK_MSG_ID_AVIANT_ATS_STATUS:
             return handleAtsStatusMsg(vehicle, message);
+        case MAVLINK_MSG_ID_ATTITUDE:
+            return handleAttitudeMsg(vehicle, message);
         case MAVLINK_MSG_ID_AVIANT_INDICATOR_MOTORS:
             return handleMotorsMsg(vehicle, message);
         case MAVLINK_MSG_ID_AVIANT_INDICATOR_FW_ICING:
@@ -182,6 +184,27 @@ void VehicleAviantFactGroup::handleNavMsg(Vehicle* vehicle, mavlink_message_t& m
     _navigationStatusFact.setRawValue(statusText);
 }
 
+void VehicleAviantFactGroup::handleAttitudeMsg(Vehicle* vehicle, mavlink_message_t& message)
+{
+    // ATTITUDE is streamed by the FC at a high rate, so its time_boot_ms tells us when the FC rebooted.
+    // Require a large jump back so a late duplicate over a second link is not taken for a reboot
+    if (!vehicle || message.compid != vehicle->defaultComponentId()) {
+        return;
+    }
+
+    const uint32_t time_boot_ms = mavlink_msg_attitude_get_time_boot_ms(&message);
+    const bool fc_rebooted = _fcTimeBootMs != FC_TIME_BOOT_UNKNOWN && time_boot_ms + FC_REBOOT_MIN_JUMP_MS < _fcTimeBootMs;
+    _fcTimeBootMs = time_boot_ms;
+
+    // The ATS correctly reports FC_TIMEOUT while the FC reboots, e.g. at the start of every ground test,
+    // but that is no ATS fault: forget it so the indicator is not yellow or red for the next ~20 s.
+    // Not if the FC was armed when it went down, as that is a real fault
+    if (fc_rebooted && !_atsLastFcArmed) {
+        _atsFlaggedShare = 0.0;
+        _atsRedLatched = false;
+    }
+}
+
 void VehicleAviantFactGroup::handleAtsStatusMsg(Vehicle* vehicle, mavlink_message_t& message)
 {
     mavlink_aviant_ats_status_t atsStatus;
@@ -202,6 +225,11 @@ void VehicleAviantFactGroup::handleAtsStatusMsg(Vehicle* vehicle, mavlink_messag
     if (!atsStatus.power_loss_trigger_enabled) {
         ats_status_flags &= ~AVIANT_ATS_STATUS_FLAG_POWER_LOSS;
         ats_status_flags &= ~AVIANT_ATS_STATUS_FLAG_UPS_UNHEALTHY;
+    }
+    // The ATS can still report FC_TIMEOUT for a moment after the FC is back from a reboot (seen ~2.4 s after FC boot)
+    _atsLastFcArmed = atsStatus.fc_armed;
+    if (!atsStatus.fc_armed && _fcTimeBootMs != FC_TIME_BOOT_UNKNOWN && _fcTimeBootMs < FC_BOOT_GRACE_MS) {
+        ats_status_flags &= ~AVIANT_ATS_STATUS_FLAG_FC_TIMEOUT;
     }
     const bool ats_status_ok = ats_status_flags == 0;
 
