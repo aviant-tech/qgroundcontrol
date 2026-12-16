@@ -90,7 +90,18 @@ Item {
 
                 QGCLabel {
                     id:               adsbLabel
-                    text:             qsTr("ADSB Vehicles (%1)").arg(vehicleCount)
+
+                    property int hiddenCount: {
+                        var count = 0
+                        for (var i = 0; i < adsbManager.adsbVehicles.count; i++) {
+                            if (adsbManager.adsbVehicles.get(i).hidden) {
+                                count++
+                            }
+                        }
+                        return count
+                    }
+
+                    text:             hiddenCount > 0 ? qsTr("ADSB Vehicles (%1, %2 hidden)").arg(vehicleCount).arg(hiddenCount) : qsTr("ADSB Vehicles (%1)").arg(vehicleCount)
                     font.family:      ScreenTools.demiboldFontFamily
                     Layout.alignment: Qt.AlignHCenter
                 }
@@ -107,7 +118,8 @@ Item {
                     model: adsbManager.adsbVehicles
 
                     delegate: Item {
-                        height:          adsbVehicleLabel.implicitHeight
+                        visible:         object ? !(object.icaoAddress in adsbManager.alwaysHidden) : false
+                        height:          visible ? adsbVehicleLabel.implicitHeight : 0
                         width:           hiddenVehiclesList.width
                         anchors.margins: ScreenTools.defaultFontPixelHeight
 
@@ -138,6 +150,27 @@ Item {
                                 }
                                 return object.callsign
                             }
+                        }
+                    }
+                }
+
+                QGCLabel {
+                    text:             qsTr("Hidden permanently")
+                    font.family:      ScreenTools.demiboldFontFamily
+                    visible:          alwaysHiddenRepeater.count > 0
+                }
+
+                Repeater {
+                    id:    alwaysHiddenRepeater
+                    model: Object.keys(adsbManager.alwaysHidden)
+
+                    QGCLabel {
+                        color: qgcPal.colorGrey
+                        text:  adsbManager.alwaysHidden[modelData] !== "" ? adsbManager.alwaysHidden[modelData] : Number(modelData).toString(16).toUpperCase()
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked:    adsbManager.setAlwaysHidden(Number(modelData), false)
                         }
                     }
                 }

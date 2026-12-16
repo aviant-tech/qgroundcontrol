@@ -13,6 +13,7 @@
 #include "QmlObjectListModel.h"
 #include "ADSBVehicle.h"
 
+#include <QDir>
 #include <QThread>
 #include <QTcpSocket>
 #include <QTimer>
@@ -54,14 +55,20 @@ public:
     ADSBVehicleManager(QGCApplication* app, QGCToolbox* toolbox);
 
     Q_PROPERTY(QmlObjectListModel* adsbVehicles READ adsbVehicles CONSTANT)
+    Q_PROPERTY(QVariantMap         alwaysHidden READ alwaysHidden NOTIFY alwaysHiddenChanged)  // ICAO address -> callsign
 
     QmlObjectListModel* adsbVehicles(void) { return &_adsbVehicles; }
+    QVariantMap         alwaysHidden(void) const { return _alwaysHidden; }
 
     // QGCTool overrides
     void setToolbox(QGCToolbox* toolbox) final;
 
     Q_INVOKABLE void unhideAllVehicles(void);
     Q_INVOKABLE void setHiddenForADSBVehicle(quint32 icaoAddress, bool hidden);
+    Q_INVOKABLE void setAlwaysHidden(quint32 icaoAddress, bool alwaysHidden);
+
+signals:
+    void alwaysHiddenChanged(void);
 
 public slots:
     void adsbVehicleUpdate  (const ADSBVehicle::VehicleInfo_t vehicleInfo);
@@ -69,10 +76,13 @@ public slots:
 
 private slots:
     void _cleanupStaleVehicles(void);
+    void _loadAlwaysHidden(void);
 
 private:
     QmlObjectListModel              _adsbVehicles;
     QMap<uint32_t, ADSBVehicle*>    _adsbICAOMap;
     QTimer                          _adsbVehicleCleanupTimer;
     ADSBTCPLink*                    _tcpLink = nullptr;
+    QVariantMap                     _alwaysHidden;
+    QDir                            _alwaysHiddenDir;
 };

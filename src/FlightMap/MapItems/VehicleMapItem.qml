@@ -31,7 +31,7 @@ MapQuickItem {
     property real   size:           _adsbVehicle ? _adsbSize : _uavSize             /// Size for icon
     property bool   alert:          false                                           /// Collision alert
     property var    emitterType:    ADSBVehicle.EMITTER_TYPE_NO_INFO
-    property int    icaoAddress                                                     /// ICAO address for ADSB vehicle
+    property var    icaoAddress                                                     /// ICAO address for ADSB vehicle
     property bool   oldSignal:      false                                           /// True if the signal is old
     property var    adsbVehicleManager: QGroundControl.adsbVehicleManager
 
@@ -181,11 +181,24 @@ MapQuickItem {
             title: qsTr("Hide vehicle " + callsign + "?")
             buttons:    StandardButton.Yes | StandardButton.No
 
-            QGCLabel { text: qsTr("You can unhide it in the toolbar.") }
+            ColumnLayout {
+                spacing: ScreenTools.defaultFontPixelHeight / 2
+
+                QGCLabel { text: qsTr("You can unhide it in the toolbar.") }
+
+                QGCCheckBox {
+                    id:   alwaysHideCheckBox
+                    text: qsTr("Hide permanently")
+                }
+            }
 
             function accept() {
                 if (adsbVehicleManager && icaoAddress) {
-                    adsbVehicleManager.setHiddenForADSBVehicle(Number(icaoAddress), true)
+                    if (alwaysHideCheckBox.checked) {
+                        adsbVehicleManager.setAlwaysHidden(Number(icaoAddress), true)
+                    } else {
+                        adsbVehicleManager.setHiddenForADSBVehicle(Number(icaoAddress), true)
+                    }
                 } else {
                     mainWindow.showMessageDialog(qsTr("Error"), qsTr("ADSB vehicle manager or icao address not found"))
                     console.log("ADSB vehicle manager or icao address not found")

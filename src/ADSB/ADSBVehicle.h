@@ -66,7 +66,7 @@ public:
 
     ADSBVehicle(const VehicleInfo_t& vehicleInfo, QObject* parent);
 
-    Q_PROPERTY(int              icaoAddress READ icaoAddress    CONSTANT)
+    Q_PROPERTY(quint32          icaoAddress READ icaoAddress    CONSTANT)
     Q_PROPERTY(QString          callsign    READ callsign       NOTIFY callsignChanged)
     Q_PROPERTY(QGeoCoordinate   coordinate  READ coordinate     NOTIFY coordinateChanged)
     Q_PROPERTY(double           altitude    READ altitude       NOTIFY altitudeChanged)     // NaN for not available
@@ -76,7 +76,7 @@ public:
     Q_PROPERTY(EmitterType      emitterType READ emitterType    NOTIFY emitterTypeChanged)  // Vechicle type (MAVLink ADSB_EMITTER_TYPE)
     Q_PROPERTY(bool             oldSignal   READ oldSignal      NOTIFY oldSignalChanged)    // True if the vehicle has not been updated for a while
     
-    int             icaoAddress (void) const { return static_cast<int>(_icaoAddress); }
+    quint32         icaoAddress (void) const { return _icaoAddress; }
     QString         callsign    (void) const { return _callsign; }
     QGeoCoordinate  coordinate  (void) const { return _coordinate; }
     double          altitude    (void) const { return _altitude; }

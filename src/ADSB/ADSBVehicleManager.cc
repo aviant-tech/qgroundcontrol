@@ -14,11 +14,17 @@
 #include "ADSBVehicleManagerSettings.h"
 
 #include <QDebug>
+#include <QFile>
+#include <QStandardPaths>
 
 ADSBVehicleManager::ADSBVehicleManager(QGCApplication* app, QGCToolbox* toolbox)
     : QGCTool(app, toolbox)
+    , _alwaysHiddenDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/Aviant/" + QCoreApplication::applicationName() + "/AlwaysHidden")
 {
     qmlRegisterUncreatableType<ADSBVehicle>("QGroundControl.ADSBVehicle",1, 0, "ADSBVehicle","Reference only");
+
+    _alwaysHiddenDir.mkpath(".");
+    _loadAlwaysHidden();
 }
 
 void ADSBVehicleManager::setToolbox(QGCToolbox* toolbox)
@@ -26,6 +32,7 @@ void ADSBVehicleManager::setToolbox(QGCToolbox* toolbox)
     QGCTool::setToolbox(toolbox);
 
     connect(&_adsbVehicleCleanupTimer, &QTimer::timeout, this, &ADSBVehicleManager::_cleanupStaleVehicles);
+    connect(&_adsbVehicleCleanupTimer, &QTimer::timeout, this, &ADSBVehicleManager::_loadAlwaysHidden);
     _adsbVehicleCleanupTimer.setSingleShot(false);
     _adsbVehicleCleanupTimer.start(1000);
 
@@ -58,6 +65,31 @@ void ADSBVehicleManager::_cleanupStaleVehicles()
     }
 }
 
+void ADSBVehicleManager::_loadAlwaysHidden()
+{
+    QVariantMap alwaysHidden;
+    for (const QString& icaoAddress : _alwaysHiddenDir.entryList(QDir::Files)) {
+        QFile file(_alwaysHiddenDir.filePath(icaoAddress));
+        if (file.open(QIODevice::ReadOnly)) {
+            alwaysHidden[icaoAddress] = QString::fromUtf8(file.readAll());
+        }
+    }
+
+    if (alwaysHidden == _alwaysHidden) {
+        return;
+    }
+
+    for (uint32_t icaoAddress : _adsbICAOMap.keys()) {
+        const QString key = QString::number(icaoAddress);
+        if (alwaysHidden.contains(key) != _alwaysHidden.contains(key)) {
+            _adsbICAOMap[icaoAddress]->setHidden(alwaysHidden.contains(key));
+        }
+    }
+
+    _alwaysHidden = alwaysHidden;
+    emit alwaysHiddenChanged();
+}
+
 void ADSBVehicleManager::adsbVehicleUpdate(const ADSBVehicle::VehicleInfo_t vehicleInfo)
 {
     uint32_t icaoAddress = vehicleInfo.icaoAddress;
@@ -67,6 +99,7 @@ void ADSBVehicleManager::adsbVehicleUpdate(const ADSBVehicle::VehicleInfo_t vehi
     } else {
         if (vehicleInfo.availableFlags & ADSBVehicle::LocationAvailable) {
             ADSBVehicle* adsbVehicle = new ADSBVehicle(vehicleInfo, this);
+            adsbVehicle->setHidden(_alwaysHidden.contains(QString::number(icaoAddress)));
             _adsbICAOMap[icaoAddress] = adsbVehicle;
             _adsbVehicles.append(adsbVehicle);
         }
@@ -201,6 +234,11 @@ void ADSBTCPLink::_parseLine(const QString& line)
 
 void ADSBVehicleManager::setHiddenForADSBVehicle(quint32 icaoAddress, bool hidden)
 {
+    if (!hidden && _alwaysHidden.contains(QString::number(icaoAddress))) {
+        setAlwaysHidden(icaoAddress, false);
+        return;
+    }
+
     ADSBVehicle* adsbVehicle = _adsbICAOMap.value(icaoAddress);
     if (adsbVehicle) {
         adsbVehicle->setHidden(hidden);
@@ -216,4 +254,39 @@ void ADSBVehicleManager::unhideAllVehicles() {
             adsbVehicle->setHidden(false);
         }
     }
+
+    for (const QString& icaoAddress : _alwaysHiddenDir.entryList(QDir::Files)) {
+        _alwaysHiddenDir.remove(icaoAddress);
+    }
+
+    _loadAlwaysHidden();
+
+    if (!_alwaysHidden.isEmpty()) {
+        qgcApp()->showAppMessage(tr("Some vehicles could not be removed from the permanently hidden list, and may be hidden again later."));
+    }
+}
+
+void ADSBVehicleManager::setAlwaysHidden(quint32 icaoAddress, bool alwaysHidden)
+{
+    ADSBVehicle* adsbVehicle = _adsbICAOMap.value(icaoAddress);
+    QFile file(_alwaysHiddenDir.filePath(QString::number(icaoAddress)));
+
+    if (alwaysHidden) {
+        const QString callsign = adsbVehicle ? adsbVehicle->callsign().trimmed() : QString();
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(callsign.toUtf8());
+            file.close();
+        } else {
+            qgcApp()->showAppMessage(tr("Could not hide the vehicle permanently: %1").arg(file.errorString()));
+        }
+    } else {
+        if (!file.remove() && file.exists()) {
+            qgcApp()->showAppMessage(tr("Could not remove the vehicle from the permanently hidden list, and it may be hidden again later: %1").arg(file.errorString()));
+        }
+        if (adsbVehicle) {
+            adsbVehicle->setHidden(false);
+        }
+    }
+
+    _loadAlwaysHidden();
 }
