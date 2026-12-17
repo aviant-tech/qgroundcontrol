@@ -13,6 +13,7 @@
 #include "QmlObjectListModel.h"
 #include "ADSBVehicle.h"
 
+#include <QStringList>
 #include <QThread>
 #include <QTcpSocket>
 #include <QTimer>
@@ -73,6 +74,7 @@ private slots:
 private:
     QmlObjectListModel              _adsbVehicles;
     QMap<uint32_t, ADSBVehicle*>    _adsbICAOMap;
+    QStringList                     _ignoredCallsigns;
     QTimer                          _adsbVehicleCleanupTimer;
     ADSBTCPLink*                    _tcpLink = nullptr;
 };
