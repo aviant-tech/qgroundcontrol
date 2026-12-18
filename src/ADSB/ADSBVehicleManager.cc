@@ -29,6 +29,13 @@ void ADSBVehicleManager::setToolbox(QGCToolbox* toolbox)
     _adsbVehicleCleanupTimer.setSingleShot(false);
     _adsbVehicleCleanupTimer.start(1000);
 
+    const QString ignoredCallsigns = qgcApp()->toolbox()->settingsManager()->aviantSettings()->ignoredTrafficCallsigns()->rawValue().toString();
+    for (const QString& callsign : ignoredCallsigns.split(",")) {
+        if (!callsign.trimmed().isEmpty()) {
+            _ignoredCallsigns.append(callsign.trimmed());
+        }
+    }
+
     ADSBVehicleManagerSettings* settings = qgcApp()->toolbox()->settingsManager()->adsbVehicleManagerSettings();
     if (settings->adsbServerConnectEnabled()->rawValue().toBool()) {
         _tcpLink = new ADSBTCPLink(settings->adsbServerHostAddress()->rawValue().toString(), settings->adsbServerPort()->rawValue().toInt(), this);
@@ -61,6 +68,10 @@ void ADSBVehicleManager::_cleanupStaleVehicles()
 void ADSBVehicleManager::adsbVehicleUpdate(const ADSBVehicle::VehicleInfo_t vehicleInfo)
 {
     uint32_t icaoAddress = vehicleInfo.icaoAddress;
+
+    if (_ignoredCallsigns.contains(vehicleInfo.callsign.trimmed())) {
+        return;
+    }
 
     if (_adsbICAOMap.contains(icaoAddress)) {
         _adsbICAOMap[icaoAddress]->update(vehicleInfo);
