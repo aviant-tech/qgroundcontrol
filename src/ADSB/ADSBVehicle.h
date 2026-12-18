@@ -75,6 +75,7 @@ public:
     Q_PROPERTY(bool             hidden      READ hidden         NOTIFY hiddenChanged)       // Hidden from fly view map
     Q_PROPERTY(EmitterType      emitterType READ emitterType    NOTIFY emitterTypeChanged)  // Vechicle type (MAVLink ADSB_EMITTER_TYPE)
     Q_PROPERTY(bool             oldSignal   READ oldSignal      NOTIFY oldSignalChanged)    // True if the vehicle has not been updated for a while
+    Q_PROPERTY(bool             informational READ informational NOTIFY callsignChanged)
     
     int             icaoAddress (void) const { return static_cast<int>(_icaoAddress); }
     QString         callsign    (void) const { return _callsign; }
@@ -85,6 +86,7 @@ public:
     bool            hidden      (void) const { return _hidden; }
     EmitterType     emitterType (void) const { return _emitterType; }
     bool            oldSignal   (void) const { return _oldSignal; }
+    bool            informational (void) const { return _callsign.startsWith(QStringLiteral("HWX"), Qt::CaseInsensitive); }
     
     void update(const VehicleInfo_t& vehicleInfo);
     void setHidden(bool hidden);

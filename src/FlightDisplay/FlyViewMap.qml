@@ -349,7 +349,10 @@ FlightMap {
                                         : FlyViewMap.TrafficLevel.Yellow
             property int  _spokenLevel: FlyViewMap.TrafficLevel.Hidden
 
-            visible:    _showTrafficIndicators && object ? !object.hidden && get_proximity(object, _activeVehicle, _horizontal*2, _vertical*2) : false
+            // A hidden line sets _level to Hidden, which also silences the spoken traffic warning
+            visible:    _showTrafficIndicators && object
+                            ? !object.hidden && !object.informational && get_proximity(object, _activeVehicle, _horizontal*2, _vertical*2)
+                            : false
             line.width: _level === FlyViewMap.TrafficLevel.Red ? 4 : 2
             line.color: _level === FlyViewMap.TrafficLevel.Red ? "red" : "yellow"
             z:          QGroundControl.zOrderVehicles+1
@@ -829,6 +832,7 @@ FlightMap {
             z:              QGroundControl.zOrderVehicles
             visible:        object ? !object.hidden : false
             oldSignal:      object ? object.oldSignal : false
+            informational:  object ? object.informational : false
         }
     }
 

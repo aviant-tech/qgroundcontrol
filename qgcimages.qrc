@@ -66,6 +66,7 @@
         <file alias="AwarenessAircraft.svg">src/FlightMap/Images/AwarenessAircraft.svg</file>
         <file alias="AwarenessDrone.svg">src/FlightMap/Images/AwarenessDrone.svg</file>
         <file alias="AwarenessHeli.svg">src/FlightMap/Images/AwarenessHeli.svg</file>
+        <file alias="AwarenessInformational.svg">src/FlightMap/Images/AwarenessInformational.svg</file>
         <file alias="AwarenessPara.svg">src/FlightMap/Images/AwarenessPara.svg</file>
         <file alias="AwarenessUnknown.svg">src/FlightMap/Images/AwarenessUnknown.svg</file>
         <file alias="Battery.svg">src/ui/toolbar/Images/Battery.svg</file>

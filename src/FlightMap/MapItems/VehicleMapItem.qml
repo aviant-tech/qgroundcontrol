@@ -33,6 +33,7 @@ MapQuickItem {
     property var    emitterType:    ADSBVehicle.EMITTER_TYPE_NO_INFO
     property int    icaoAddress                                                     /// ICAO address for ADSB vehicle
     property bool   oldSignal:      false                                           /// True if the signal is old
+    property bool   informational:  false
     property var    adsbVehicleManager: QGroundControl.adsbVehicleManager
 
     anchorPoint.x:  vehicleItem.width  / 2
@@ -75,7 +76,7 @@ MapQuickItem {
         }
         DropShadow {
             anchors.fill:       vehicleShadow
-            visible:            vehicleIcon.visible && _adsbVehicle
+            visible:            vehicleIcon.visible && _adsbVehicle && !informational
             horizontalOffset:   4
             verticalOffset:     4
             radius:             32.0
@@ -117,7 +118,7 @@ MapQuickItem {
             }
 
             id:                 vehicleIcon
-            source:             _adsbVehicle ? getAdsbIcon(emitterType, alert) : vehicle.vehicleImageOpaque
+            source:             _adsbVehicle ? (informational ? "/qmlimages/AwarenessInformational.svg" : getAdsbIcon(emitterType, alert)) : vehicle.vehicleImageOpaque
             mipmap:             true
             width:              size
             sourceSize.width:   size
